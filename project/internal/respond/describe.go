@@ -49,7 +49,14 @@ func (a Action) Target() string {
 func (a Action) Details() []string {
 	switch {
 	case a.File != nil:
-		return []string{fmt.Sprintf("大小 %d 字节，修改于 %s", a.File.Size, a.File.ModifiedAt.Format(time.DateTime))}
+		list := []string{
+			fmt.Sprintf("大小 %d 字节，修改于 %s", a.File.Size, a.File.ModifiedAt.Format(time.DateTime)),
+			"SHA256 " + a.File.SHA256,
+		}
+		if len(a.File.Running) > 0 {
+			list = append(list, fmt.Sprintf("正在运行（PID %s），要先结束进程才能隔离", joinPIDs(a.File.Running)))
+		}
+		return list
 	case a.Address != nil && !a.Address.Until.IsZero():
 		return []string{"解封时间 " + a.Address.Until.Format(time.DateTime)}
 	case a.Autostart != nil:
@@ -71,7 +78,7 @@ func (a Action) Details() []string {
 func (a Action) Impact() string {
 	switch a.Kind {
 	case QuarantineFile:
-		return "文件会移到隔离区。如果它是网站原有的文件，网站可能会出错。"
+		return "文件会移到隔离区。如果网站或其他软件需要它，相应的功能可能会出错。"
 	case BlockIP:
 		return fmt.Sprintf("这个 IP 在 %d 小时内无法访问本机，本机也无法访问它。多人共用这个 IP 时会一起受影响。", int(blockTime.Hours()))
 	case ClosePort:

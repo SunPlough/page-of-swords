@@ -36,7 +36,8 @@ func repair(p Proposer, kind, description, target string) Tool {
 
 func quarantineFile(p Proposer) Tool {
 	return repair(p, respond.QuarantineFile,
-		"把网站目录中的一个可疑文件移到隔离区，可以撤销。只用于来历不明的文件，网站原有的文件被篡改时应建议从备份恢复。",
+		"把本机任意位置的一个可疑文件移到隔离区，可以撤销。只用于来历不明的文件，网站原有的文件被篡改时应建议从备份恢复。"+
+			"系统文件受保护，不能隔离。正在运行的程序要先结束进程才能隔离。",
 		"文件的完整路径")
 }
 

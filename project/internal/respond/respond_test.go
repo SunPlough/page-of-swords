@@ -118,15 +118,69 @@ func TestQuarantineRefusesChangedFile(t *testing.T) {
 	}
 }
 
-func TestQuarantineStaysInsideSite(t *testing.T) {
+func TestQuarantineOutsideSite(t *testing.T) {
+	r, _ := setup(t)
+	dir, _ := filepath.EvalSymlinks(t.TempDir())
+	path := write(t, filepath.Join(dir, "a.bin"), "MZ")
+	a, err := propose(t, r, QuarantineFile, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, err = r.Approve(t.Context(), a.ID, "tester"); err != nil || exists(path) {
+		t.Fatalf("没有移走：%+v，%v", a, err)
+	}
+	if _, err := r.Undo(t.Context(), a.ID, "tester"); err != nil || !exists(path) {
+		t.Errorf("没有恢复：%v", err)
+	}
+}
+
+// 这里只提交申请，不会执行，因此可以使用真实的系统文件。
+func TestQuarantineProtectsSystem(t *testing.T) {
 	r, site := setup(t)
-	outside := t.TempDir()
-	secret := write(t, filepath.Join(outside, "secret.php"), "x")
-	paths := []string{secret, site, filepath.Join(site, "..", filepath.Base(outside), "secret.php"), "a.php", ""}
-	for _, path := range paths {
-		if _, err := propose(t, r, QuarantineFile, path); err == nil {
-			t.Errorf("%q 应当被拒绝", path)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := filepath.Dir(r.quarantineDir)
+	for _, path := range append(systemFiles(), exe, write(t, filepath.Join(own, "a.json"), "x"), site, "a.php", "") {
+		if a, err := propose(t, r, QuarantineFile, path); err == nil {
+			t.Errorf("%q 应当被拒绝：%+v", path, a.File)
+		} else {
+			t.Log(path, err)
 		}
+	}
+}
+
+func TestQuarantineRefusesRunningProgram(t *testing.T) {
+	r, _ := setup(t)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, _ := filepath.EvalSymlinks(t.TempDir())
+	path := filepath.Join(dir, "child.exe")
+	if err := os.WriteFile(path, program, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	child := startChild(t, path)
+	a, err := propose(t, r, QuarantineFile, path)
+	if err != nil || len(a.File.Running) != 1 || a.File.Running[0] != child.Process.Pid {
+		t.Fatalf("应列出正在运行的进程 %d：%+v，%v", child.Process.Pid, a.File, err)
+	}
+	if _, err := r.Approve(t.Context(), a.ID, "tester"); err == nil || !strings.Contains(err.Error(), "正在运行") || !exists(path) {
+		t.Errorf("运行期间不应隔离：%v", err)
+	}
+	child.Process.Kill()
+	child.Wait()
+	if a, err = propose(t, r, QuarantineFile, path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Approve(t.Context(), a.ID, "tester"); err != nil || exists(path) {
+		t.Errorf("进程结束后应能隔离：%v", err)
 	}
 }
 
@@ -156,12 +210,8 @@ func TestNewRejectsDataDirInsideSite(t *testing.T) {
 	}
 }
 
-func startChild(t *testing.T) *exec.Cmd {
+func startChild(t *testing.T, exe string) *exec.Cmd {
 	t.Helper()
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
 	child := exec.Command(exe)
 	child.Env = append(os.Environ(), "RESPOND_TEST_CHILD=1")
 	if err := child.Start(); err != nil {
@@ -173,7 +223,7 @@ func startChild(t *testing.T) *exec.Cmd {
 
 func TestKillChild(t *testing.T) {
 	r, _ := setup(t)
-	child := startChild(t)
+	child := startChild(t, os.Args[0])
 	exited := make(chan struct{})
 	go func() { child.Process.Wait(); close(exited) }()
 
@@ -197,7 +247,7 @@ func TestKillChild(t *testing.T) {
 }
 
 func TestKillRefusesReusedPID(t *testing.T) {
-	child := startChild(t)
+	child := startChild(t, os.Args[0])
 	p, err := monitor.FindProcess(child.Process.Pid)
 	if err != nil {
 		t.Fatal(err)

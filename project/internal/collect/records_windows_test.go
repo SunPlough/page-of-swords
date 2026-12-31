@@ -19,7 +19,7 @@ func TestReadFollowsAndResumes(t *testing.T) {
 	// next 从 cursor 之后开始读，返回第一条记录的位置。
 	next := func(cursor string, during func()) uint64 {
 		t.Helper()
-		ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute) // 电脑繁忙时，启动 PowerShell 就要好几秒
 		defer cancel()
 		out := make(chan Record, 10)
 		done := make(chan error, 1)
@@ -31,6 +31,12 @@ func TestReadFollowsAndResumes(t *testing.T) {
 		case r := <-out:
 			if waited := time.Since(start); waited > 5*time.Second {
 				t.Errorf("等了 %v 才收到，说明没有得到通知", waited)
+			}
+			during() // 读完一批之后，仍要能收到新的记录
+			select {
+			case <-out:
+			case err := <-done:
+				t.Fatalf("没有继续读取：%v", err)
 			}
 			cancel()
 			if err := <-done; err != nil {
@@ -48,7 +54,7 @@ func TestReadFollowsAndResumes(t *testing.T) {
 	}
 	first := next("", trigger)
 	trigger() // 没有程序在读取时产生的记录
-	if second := next(strconv.FormatUint(first, 10), func() {}); second <= first {
+	if second := next(strconv.FormatUint(first, 10), trigger); second <= first {
 		t.Errorf("应从 %d 之后续读，实际读到 %d", first, second)
 	}
 }

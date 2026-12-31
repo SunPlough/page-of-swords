@@ -103,7 +103,7 @@ func (r *Repairer) judge(ctx context.Context, a respond.Action) (verdict, error)
 func (r *Repairer) verify(ctx context.Context, a respond.Action) (verdict, error) {
 	switch a.Kind {
 	case respond.QuarantineFile:
-		return r.judgeFile(a.File.Path)
+		return r.judgeFile(ctx, a.File.Path)
 	case respond.BlockIP:
 		return r.judgeAddress(ctx, a.Address.IP.String())
 	case respond.ClosePort:

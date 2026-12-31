@@ -41,7 +41,7 @@ type LLM struct {
 type Agent struct {
 	// IntervalMinutes 是两次定时检查的间隔。
 	IntervalMinutes int `json:"interval_minutes"`
-	// SiteDirs 是网站目录，必须是绝对路径。隔离文件只能在这些目录中进行。
+	// SiteDirs 是网站目录，必须是绝对路径。只在这些目录中查找新脚本和敏感文件。
 	SiteDirs []string `json:"site_dirs"`
 	// AccessLogs 是网站访问日志的文件或目录，必须是绝对路径。留空则尝试常见位置。
 	AccessLogs []string `json:"access_logs"`

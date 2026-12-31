@@ -62,3 +62,15 @@ func TestReadKeys(t *testing.T) {
 		t.Errorf("got %+v，%v", keys, err)
 	}
 }
+
+func TestListed(t *testing.T) {
+	list := filepath.Join(t.TempDir(), "coreutils.list")
+	if err := os.WriteFile(list, []byte("/.\n/bin/ls\n/usr/bin/env\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]bool{"/usr/bin/ls": true, "/usr/bin/env": true, "/usr/bin/l": false, "/tmp/ls": false} {
+		if got, err := listed([]string{list}, path); err != nil || got != want {
+			t.Errorf("%s: got %v，%v", path, got, err)
+		}
+	}
+}

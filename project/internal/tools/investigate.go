@@ -8,43 +8,6 @@ import (
 	"github.com/SunPlough/page-of-swords/project/internal/redact"
 )
 
-func inspectScript(siteDirs []string) Tool {
-	type args struct {
-		Path string `json:"path"`
-	}
-	return Tool{
-		Kind: KindCheck,
-		Name: "inspect_script",
-		Description: "在本机检查网站目录中的一个文件是否带有网页后门的特征，不返回文件内容。" +
-			"signs 是找到的特征，为空不代表一定安全。created_at 是文件在磁盘上出现的时间，比修改时间更难伪造。" +
-			"appeared_alone 表示它单独出现，而不是随网站部署或更新一起写入。",
-		parameters: `{"type":"object","properties":{"path":{"type":"string","description":"文件的完整路径"}},"required":["path"]}`,
-		run: withArgs(func(_ context.Context, in args) (any, error) {
-			return investigate.InspectScript(siteDirs, in.Path)
-		}),
-	}
-}
-
-func listSensitiveFiles(siteDirs []string) Tool {
-	return Tool{
-		Kind: KindCheck,
-		Name: "list_sensitive_files",
-		Description: "列出网站目录中不应公开的文件，例如 .env、数据库备份、.git 目录和私钥。" +
-			"只看文件名，不确定访客能否真的下载到。最多返回 100 个。",
-		parameters: noParameters,
-		run: withArgs(func(ctx context.Context, _ struct{}) (any, error) {
-			if len(siteDirs) == 0 {
-				return nil, errNoSite
-			}
-			files, err := investigate.SensitiveFiles(ctx, siteDirs, 100)
-			if err != nil {
-				return nil, err
-			}
-			return newPage(files), nil
-		}),
-	}
-}
-
 func queryAccessLog(locations []string) Tool {
 	type args struct {
 		Hours int    `json:"hours"`

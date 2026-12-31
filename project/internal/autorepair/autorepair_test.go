@@ -101,21 +101,53 @@ func TestQuarantineNeedsLocalEvidence(t *testing.T) {
 	}
 }
 
+func TestQuarantineOutsideSiteNeedsLauncher(t *testing.T) {
+	const path = "/opt/x/a"
+	program := investigate.File{Path: path, Program: true, Origin: investigate.Origin{Status: investigate.OriginNone, Detail: "没有数字签名"}}
+	signed, text, shell := program, program, program
+	signed.Origin.Status = investigate.OriginTrusted
+	text.Program = false
+	shell.Signs = []string{"执行解码后的内容"}
+	launcher := investigate.Autostart{ID: "service:_x", Name: "_x", Kind: investigate.StartService, Command: `cmd /c start "" "` + path + `"`}
+	for _, tc := range []struct {
+		file   investigate.File
+		status string // 停用自启动项的结果
+		ok     bool
+		why    string
+	}{
+		{program, respond.StatusDone, true, "可疑的自启动项 _x"},
+		{program, respond.StatusUndone, false, "维护者保留了"},
+		{program, respond.StatusRejected, false, "维护者保留了"},
+		{signed, respond.StatusDone, false, "来源可信"},
+		{text, respond.StatusDone, false, "不是可执行程序"},
+		{shell, respond.StatusDone, false, "网站目录之外"},
+	} {
+		r, _ := newRepairer(&fakeResponder{saved: []respond.Action{{Status: tc.status, Autostart: &respond.AutostartTarget{Autostart: launcher}}}})
+		if v, err := r.judgeHostFile(t.Context(), tc.file); err != nil || v.ok != tc.ok || !strings.Contains(v.why, tc.why) {
+			t.Errorf("%s: %+v，%v，应包含 %q", tc.status, v, err, tc.why)
+		}
+	}
+	r, _ := newRepairer(&fakeResponder{}) // 读取本机真实的自启动项，其中没有这个程序
+	if v, err := r.judgeHostFile(t.Context(), program); err != nil || v.ok {
+		t.Errorf("没有其他证据时不应自动隔离：%+v，%v", v, err)
+	}
+}
+
 func TestJudgeScript(t *testing.T) {
 	recent, old := time.Now().Add(-time.Hour), time.Now().Add(-30*24*time.Hour)
 	signs := []string{"执行解码后的内容"}
 	for name, tc := range map[string]struct {
-		script    investigate.Script
+		script    investigate.File
 		releasing bool
 		ok        bool
 	}{
-		"单独出现的新文件":  {investigate.Script{Signs: signs, CreatedAt: recent, Alone: true}, false, true},
-		"和其他文件一起出现": {investigate.Script{Signs: signs, CreatedAt: recent}, false, false},
-		"原有文件":      {investigate.Script{Signs: signs, CreatedAt: old, Alone: true}, false, false},
-		"不知道何时出现":   {investigate.Script{Signs: signs}, false, false},
-		"没有特征":      {investigate.Script{CreatedAt: recent, Alone: true, InUpload: true}, false, false},
-		"发布期间":      {investigate.Script{Signs: signs, CreatedAt: recent, Alone: true}, true, false},
-		"发布期间的上传目录": {investigate.Script{Signs: signs, CreatedAt: recent, InUpload: true}, true, true},
+		"单独出现的新文件":  {investigate.File{Signs: signs, CreatedAt: recent, Alone: true}, false, true},
+		"和其他文件一起出现": {investigate.File{Signs: signs, CreatedAt: recent}, false, false},
+		"原有文件":      {investigate.File{Signs: signs, CreatedAt: old, Alone: true}, false, false},
+		"不知道何时出现":   {investigate.File{Signs: signs}, false, false},
+		"没有特征":      {investigate.File{CreatedAt: recent, Alone: true, InUpload: true}, false, false},
+		"发布期间":      {investigate.File{Signs: signs, CreatedAt: recent, Alone: true}, true, false},
+		"发布期间的上传目录": {investigate.File{Signs: signs, CreatedAt: recent, InUpload: true}, true, true},
 	} {
 		v, err := judgeScript(tc.script, func() (bool, error) { return tc.releasing, nil })
 		if err != nil || v.ok != tc.ok {

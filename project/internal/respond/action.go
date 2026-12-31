@@ -3,6 +3,7 @@ package respond
 import (
 	"io/fs"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/SunPlough/page-of-swords/project/internal/investigate"
@@ -67,6 +68,8 @@ type FileTarget struct {
 	SHA256     string      `json:"sha256"`
 	Mode       fs.FileMode `json:"mode"`
 	ModifiedAt time.Time   `json:"modified_at"`
+	// Running 是申请时正在运行这个文件的进程，要先结束它们才能隔离。
+	Running []int `json:"running,omitempty"`
 }
 
 // AddressTarget 是要封禁的 IP。
@@ -99,7 +102,7 @@ type ProcessTarget struct {
 func (a Action) sameTarget(b Action) bool {
 	switch {
 	case a.File != nil && b.File != nil:
-		return a.File.Path == b.File.Path && a.File.SHA256 == b.File.SHA256
+		return strings.EqualFold(a.File.Path, b.File.Path) && a.File.SHA256 == b.File.SHA256
 	case a.Address != nil && b.Address != nil:
 		return a.Address.IP == b.Address.IP
 	case a.Port != nil && b.Port != nil:

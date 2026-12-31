@@ -24,19 +24,22 @@ var keyFiles = []string{
 	"web", "global", ".htaccess", ".user",
 }
 
-func (r *Repairer) judgeFile(path string) (verdict, error) {
+func (r *Repairer) judgeFile(ctx context.Context, path string) (verdict, error) {
+	f, err := investigate.InspectFile(ctx, r.SiteDirs, path)
+	if err != nil {
+		return verdict{}, err
+	}
+	if !f.InSite {
+		return r.judgeHostFile(ctx, f)
+	}
 	name := strings.ToLower(filepath.Base(path))
 	if name == ".htaccess" || slices.Contains(keyFiles, strings.TrimSuffix(name, filepath.Ext(name))) {
 		return unsure("可能是网站的入口或配置文件，移走后网站可能无法打开"), nil
 	}
-	s, err := investigate.InspectScript(r.SiteDirs, path)
-	if err != nil {
-		return verdict{}, err
-	}
-	return judgeScript(s, r.Releasing)
+	return judgeScript(f, r.Releasing)
 }
 
-func judgeScript(s investigate.Script, isReleasing func() (bool, error)) (verdict, error) {
+func judgeScript(s investigate.File, isReleasing func() (bool, error)) (verdict, error) {
 	if len(s.Signs) == 0 {
 		return unsure("没有找到网页后门的特征"), nil
 	}

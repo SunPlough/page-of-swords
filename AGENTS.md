@@ -24,7 +24,7 @@ project/                 项目本体，所有要交付的内容
   internal/respond/      处置，唯一可以修改系统的包
   internal/checkup/      日常体检
   internal/oscmd/        运行系统自带的命令
-  internal/sitedir/      保证文件操作不越出网站目录
+  internal/hostfile/     打开本机文件，防止被链接引向别处
   internal/redact/       遮盖命令行和网址中的敏感信息
   config.example.json    配置示例，实际配置写在 config.json，不提交
   docs/                  设计文档和更新说明

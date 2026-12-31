@@ -106,6 +106,10 @@ func drain(ctx context.Context, sub, wait uintptr, out chan<- Record) error {
 			if errors.Is(err, windows.ERROR_NO_MORE_ITEMS) || errors.Is(err, windows.ERROR_TIMEOUT) {
 				return nil
 			}
+			// 订阅中没有新记录时，系统有时返回这个错误。查询不会，因此只在不等待时忽略。
+			if errors.Is(err, windows.ERROR_INVALID_OPERATION) && n == 0 && wait == 0 {
+				return nil
+			}
 			return fmt.Errorf("读取系统日志失败：%w", err)
 		}
 		for _, e := range events[:n] {

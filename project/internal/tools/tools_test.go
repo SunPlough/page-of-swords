@@ -3,6 +3,8 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -34,6 +36,10 @@ func TestToolList(t *testing.T) {
 		}
 	}
 
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "new.exe"), []byte("MZ"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct{ name, args, want, wantErr string }{
 		{"list_processes", ``, `"items":[{`, ""},
 		{"list_connections", `{}`, `"items":[`, ""},
@@ -43,7 +49,8 @@ func TestToolList(t *testing.T) {
 		{"list_processes", `{"cmd":"rm -rf /"}`, "", "参数有误"},
 		{"raise_alert", `{"level":"严重","title":"t","detail":"d"}`, "已报警", ""},
 		{"raise_alert", `{"level":"high","title":"t","detail":"d"}`, "", "level"},
-		{"inspect_script", `{"path":"/etc/passwd"}`, "", "网站目录"},
+		{"inspect_file", `{"path":"a.php"}`, "", "完整路径"},
+		{"list_files", `{"path":"` + filepath.ToSlash(dir) + `"}`, `{"items":[{"name":"new.exe","size":2,`, ""},
 		{"list_sensitive_files", `{}`, `{"items":[]}`, ""},
 		{"query_access_log", `{"hours":24,"path":"/a.php"}`, `"requests":[]`, ""},
 		{"quarantine_file", `{"target":"/x","reason":"r"}`, `"status":"等待确认"`, ""},

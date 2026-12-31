@@ -8,16 +8,16 @@ import (
 	"time"
 )
 
-func TestInspectScript(t *testing.T) {
+func TestInspectFile(t *testing.T) {
 	site, _ := filepath.EvalSymlinks(t.TempDir())
 	os.Mkdir(filepath.Join(site, "uploads"), 0o755)
-	inspect := func(name, content string) Script {
+	inspect := func(name, content string) File {
 		t.Helper()
 		path := filepath.Join(site, name)
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		s, err := InspectScript([]string{site}, path)
+		s, err := InspectFile(t.Context(), []string{site}, path)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -44,6 +44,40 @@ func TestInspectScript(t *testing.T) {
 	for _, content := range []string{`<?php $id = intval($_GET["id"]); echo $id;`, `<?php $data = base64_decode($row["image"]);`, `<?php $this->execute($sql);`} {
 		if s := inspect("b.php", content); len(s.Signs) > 0 {
 			t.Errorf("%s 被误判为 %v", content, s.Signs)
+		}
+	}
+}
+
+func TestListDir(t *testing.T) {
+	dir := t.TempDir()
+	os.Mkdir(filepath.Join(dir, "sub"), 0o755)
+	os.WriteFile(filepath.Join(dir, "sub", "hidden"), nil, 0o644)
+	os.WriteFile(filepath.Join(dir, "a.exe"), []byte("MZ"), 0o644)
+	list, more, err := ListDir(dir)
+	if err != nil || more || len(list) != 2 {
+		t.Fatalf("%+v，%v，%v", list, more, err)
+	}
+	for _, e := range list {
+		if e.Dir != (e.Name == "sub") || time.Since(e.appeared()) > time.Minute {
+			t.Errorf("got %+v", e)
+		}
+	}
+	if list, _, err := ListDir(filepath.Join(dir, "none")); err == nil {
+		t.Errorf("不存在的目录应当报错：%v", list)
+	}
+	if list, _, err := ListDir(t.TempDir()); err != nil || len(list) != 0 {
+		t.Errorf("空目录：%v，%v", list, err)
+	}
+}
+
+func TestAutostartRuns(t *testing.T) {
+	const path = `C:\x log\a.exe`
+	for command, want := range map[string]bool{
+		`cmd /c start "" "C:\x log\a.exe"`: true, `C:\X LOG\A.EXE -s`: true,
+		`C:\x log\a.exe.bak`: false, `D:\C:\x log\a.exe`: false, `C:\x log\b.exe`: false,
+	} {
+		if got := (Autostart{Command: command}).Runs(path); got != want {
+			t.Errorf("%s: got %v", command, got)
 		}
 	}
 }

@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/SunPlough/page-of-swords/project/internal/sitedir"
+	"github.com/SunPlough/page-of-swords/project/internal/hostfile"
 	"github.com/SunPlough/page-of-swords/project/internal/store"
 )
 
@@ -66,7 +66,7 @@ func (w *watcher) vanished(path string, known bool, now time.Time) error {
 }
 
 func (w *watcher) changed(path string, f store.File, known bool, now time.Time) error {
-	inUpload := sitedir.InUpload(path)
+	inUpload := hostfile.InUpload(path)
 	if !inUpload {
 		releasing, err := w.releasing(now)
 		if err != nil || releasing {

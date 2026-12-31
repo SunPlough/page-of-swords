@@ -58,6 +58,11 @@ func (a Autostart) Signs() []string {
 	return found
 }
 
+// Runs 判断自启动项的命令中是否写有这个文件。
+func (a Autostart) Runs(path string) bool {
+	return regexp.MustCompile(`(?i)(^|[\s"'=;&|(])` + regexp.QuoteMeta(path) + `($|[\s"';&|)<>])`).MatchString(a.Command)
+}
+
 // CommandSigns 返回一条命令中的可疑特征。
 func CommandSigns(command string) []string {
 	var found []string

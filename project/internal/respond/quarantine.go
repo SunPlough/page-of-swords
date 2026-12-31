@@ -11,31 +11,41 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/SunPlough/page-of-swords/project/internal/sitedir"
+	"github.com/SunPlough/page-of-swords/project/internal/hostfile"
 )
 
-const maxQuarantineSize = 64 << 20
+// maxQuarantineSize 避免占满磁盘。恶意程序常填充到几十上百 MB 来躲过杀毒软件，所以不能太小。
+const maxQuarantineSize = 512 << 20
 
-func (r *Responder) prepareQuarantine(_ context.Context, path string) (Action, error) {
-	root, rel, err := sitedir.Open(r.SiteDirs, path)
+func (r *Responder) prepareQuarantine(ctx context.Context, path string) (Action, error) {
+	root, rel, err := hostfile.Open(r.SiteDirs, path)
 	if err != nil {
 		return Action{}, err
 	}
 	defer root.Close()
+	if err := r.checkQuarantine(ctx, path); err != nil {
+		return Action{}, err
+	}
 	target, err := inspect(root, rel, io.Discard)
 	if err != nil {
 		return Action{}, err
 	}
-	return Action{File: &target}, nil
+	target.Running, err = runningPIDs(target.Path)
+	return Action{File: &target}, err
 }
 
 // quarantine 把文件复制到隔离区，再删除原文件。隔离区可能在另一个磁盘上，所以不能直接改名。
 func (r *Responder) quarantine(_ context.Context, a *Action) (string, error) {
-	root, rel, err := sitedir.Open(r.SiteDirs, a.File.Path)
+	root, rel, err := hostfile.Open(r.SiteDirs, a.File.Path)
 	if err != nil {
 		return "", err
 	}
 	defer root.Close()
+	if pids, err := runningPIDs(a.File.Path); err != nil {
+		return "", err
+	} else if len(pids) > 0 {
+		return "", fmt.Errorf("程序正在运行（PID %s），请先结束进程", joinPIDs(pids))
+	}
 	if err := os.MkdirAll(r.quarantineDir, 0o700); err != nil {
 		return "", fmt.Errorf("创建隔离区失败：%w", err)
 	}
@@ -50,7 +60,9 @@ func (r *Responder) quarantine(_ context.Context, a *Action) (string, error) {
 		err = errors.New("文件在申请之后被改过，没有执行，请重新检查")
 	}
 	if err == nil {
-		err = root.Remove(rel)
+		if err = root.Remove(rel); errors.Is(err, os.ErrPermission) {
+			err = fmt.Errorf("没有权限移走，或文件正在被程序使用：%w", err)
+		}
 	}
 	if err != nil {
 		os.Remove(stored) // 原文件还在，清掉不完整的副本
@@ -61,7 +73,7 @@ func (r *Responder) quarantine(_ context.Context, a *Action) (string, error) {
 
 // restore 把隔离的文件放回原处。原处已有同名文件时不覆盖。
 func (r *Responder) restore(_ context.Context, a Action) (string, error) {
-	root, rel, err := sitedir.Open(r.SiteDirs, a.File.Path)
+	root, rel, err := hostfile.Open(r.SiteDirs, a.File.Path)
 	if err != nil {
 		return "", err
 	}
