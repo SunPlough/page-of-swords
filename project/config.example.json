@@ -1,0 +1,29 @@
+{
+  "llm": {
+    "base_url": "https://api.deepseek.com",
+    "api_key": "",
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "timeout_seconds": 180
+  },
+  "agent": {
+    "interval_minutes": 60,
+    "site_dirs": [],
+    "access_logs": [],
+    "auto_repair": ["quarantine_file", "block_ip", "close_port", "disable_autostart"],
+    "trusted_ips": [],
+    "data_dir": "data"
+  },
+  "monitor": {
+    "learning_days": 7,
+    "ignore_dirs": [],
+    "web_processes": []
+  },
+  "console": {
+    "port": 8765
+  },
+  "feishu": {
+    "webhook": "",
+    "secret": ""
+  }
+}

@@ -2,6 +2,12 @@
 /agent-work/*
 !/agent-work/README.md
 
+# 含密钥的本地配置
+config.json
+
+# 运行时的监控数据、报警、处置记录和隔离文件
+/project/data/
+
 # 编译产物
 /project/bin/
 /project/page-of-swords

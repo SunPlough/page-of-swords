@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宝剑侍从控制台</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="card.jpg">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<aside>
+  <div class="card" id="card"><img src="card.jpg" width="520" height="805" alt=""></div>
+  <div class="status">
+    <h1 id="headline">正在读取状态</h1>
+    <p id="schedule"></p>
+    <button id="check" class="gold" hidden>立即检查</button>
+  </div>
+</aside>
+<main>
+  <nav aria-label="页面">
+    <a href="#overview">概览</a>
+    <a href="#events">监控事件</a>
+    <a href="#settings">设置</a>
+  </nav>
+  <p id="message" role="status" hidden></p>
+
+  <section id="page-overview">
+    <div id="setup"></div>
+    <div id="pending"></div>
+    <h2>最近一次检查</h2>
+    <p id="summary" class="prose"></p>
+    <h2>报警</h2>
+    <ul id="alerts" class="log"></ul>
+    <h2>处置记录</h2>
+    <ul id="actions" class="log"></ul>
+  </section>
+
+  <section id="page-events" hidden>
+    <h2>监控事件</h2>
+    <p class="hint">由 page-of-swords monitor 按本地规则记录，只保存在这台服务器上，不会发送给大模型和飞书。</p>
+    <ul id="event-list" class="log"></ul>
+  </section>
+
+  <section id="page-settings" hidden>
+    <form id="form">
+      <h2>大模型</h2>
+      <label>API Key
+        <input name="api_key" type="password" autocomplete="off">
+        <small id="key-hint"></small></label>
+      <label>模型
+        <input name="model" required autocomplete="off"></label>
+
+      <h2>检查</h2>
+      <label>检查间隔（分钟）
+        <input name="interval_minutes" type="number" min="1" required>
+        <small>间隔越短，发现问题越快，大模型的费用也越高。</small></label>
+      <label>网站目录，每行一个
+        <textarea name="site_dirs" rows="2" spellcheck="false"></textarea>
+        <small>例如 /var/www/html。只有这些目录中的文件会被检查和隔离。</small></label>
+      <label>访问日志，每行一个
+        <textarea name="access_logs" rows="2" spellcheck="false"></textarea>
+        <small>日志文件或目录。留空时自动查找 Nginx、Apache、IIS 和宝塔的常见位置。</small></label>
+
+      <h2>自动处置</h2>
+      <p class="hint">勾选的操作在本机也找到证据时立即执行，每天最多 10 次。没有勾选或证据不足时，等你确认。</p>
+      <div id="kinds" role="group" aria-label="允许自动执行的操作"></div>
+      <label>不封禁的 IP，每行一个
+        <textarea name="trusted_ips" rows="2" spellcheck="false"></textarea>
+        <small>填写你常用的 IP。网站使用 CDN 时，还要填写 CDN 的网段。</small></label>
+
+      <h2>飞书通知</h2>
+      <p class="hint">在飞书群中打开“设置”，在“群机器人”中添加“自定义机器人”，把得到的地址填在这里。报警、处置结果和待确认的操作会发到群里。</p>
+      <label>机器人地址
+        <input name="feishu_webhook" type="password" autocomplete="off">
+        <small id="webhook-hint"></small></label>
+      <label>签名密钥
+        <input name="feishu_secret" type="password" autocomplete="off">
+        <small id="secret-hint"></small></label>
+      <p class="buttons" id="feishu-buttons">
+        <button type="button" id="feishu-test">发送测试消息</button>
+        <button type="button" id="feishu-off">断开飞书</button>
+      </p>
+
+      <p class="buttons save"><button class="primary">保存设置</button></p>
+    </form>
+  </section>
+</main>
+</body>
+</html>
