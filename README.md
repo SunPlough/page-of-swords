@@ -1,8 +1,8 @@
-![Page of Swords · 宝剑侍从与飞向城市的折纸鸟](assets/page-of-swords.png)
+![Page of Swords · 宝剑侍从与飞向城市的折纸鸟](project/assets/page-of-swords.png)
 
 # Page of Swords · 宝剑侍从
 
-[ARCANA](https://github.com/SunPlough/arcana) 系列的第一个项目：面向小型网站服务器的轻量级蓝队智能体，让没有专职安全人员的网站也能独立做好日常安全运维。计划支持 Windows 和 Linux。
+[ARCANA](https://github.com/SunPlough/arcana) 系列的第一个项目：面向小型网站服务器的轻量级蓝队智能体，让没有专职安全人员的网站也能独立做好日常安全运维。使用 Go 开发，计划支持 Windows 和 Linux。
 
 **当前状态：规划中，尚未发布可运行版本。**
 
@@ -25,4 +25,11 @@
 
 它不拦截实时请求，也不抓包，不能代替 WAF、补丁和备份。
 
-更多细节见[设计草案](docs/DESIGN.md)。
+更多细节见[设计草案](project/docs/DESIGN.md)。
+
+## 目录
+
+- [project/](project/)：项目本体，包括代码、设计文档和素材。
+- [agent-work/](agent-work/)：开发时 agent 产生的中间产物，不提交到仓库。
+
+参与开发前请先阅读 [AGENTS.md](AGENTS.md)。

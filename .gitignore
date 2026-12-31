@@ -1,0 +1,8 @@
+# agent 中间产物，只保留说明文件
+/agent-work/*
+!/agent-work/README.md
+
+# 编译产物
+/project/bin/
+/project/page-of-swords
+*.exe

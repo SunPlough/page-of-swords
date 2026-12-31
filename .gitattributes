@@ -1,0 +1,2 @@
+# gofmt 要求 LF 换行
+*.go text eol=lf
